@@ -1,10 +1,10 @@
 # Adapted from r-lib/actions examples (pkgdown)
-# Runs only when started by hand (Actions tab, "Run workflow"), so nothing
-# is built or deployed until the owner chooses to. To build on every push
-# to main, as banditlab does, add:
-#   push:
-#     branches: [main, master]
 on:
+  push:
+    branches: [main, master]
+  pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
 
 name: pkgdown
