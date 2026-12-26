@@ -1,0 +1,124 @@
+---
+title: "Case study: a four-week nurse roster"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Case study: a four-week nurse roster}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5,
+                      fig.height = 4.5, dpi = 110)
+```
+
+Nurse rostering is a classic planning problem: shifts every day and night,
+staff on different contracts, rules about rest, and requests that pull in
+different directions. This article rosters four weeks for a ward of 18
+nurses.
+
+> **Scope.** The data are made up (`data-raw/nurse.R` in the package
+> sources). They follow the usual shape of nurse rostering benchmarks but
+> are much smaller and simpler than real wards.
+
+```{r setup}
+library(planlab)
+library(ggplot2)
+```
+
+## 1. Shifts and staff
+
+```{r data}
+head(nr_shifts)
+table(nr_shifts$shift, nr_shifts$weekday %in% c("Sat", "Sun"),
+      dnn = c("shift", "weekend"))
+head(nr_nurses)
+```
+
+There are 264 slots to fill: four nurses on early and late shifts on
+weekdays, three at weekends, and two on every night. One early and one late
+slot each day needs a head nurse. Full-time nurses work 14 to 18 shifts in
+the four weeks, part-time nurses 6 to 10.
+
+## 2. The rules
+
+| Rule | Kind | Penalty |
+|---|---|---|
+| one shift a day | hard | each extra shift on the same day |
+| rest after night | hard | each early shift the morning after a night |
+| head nurse | hard | each head-nurse slot without one |
+| unavailable | hard | each shift on a day the nurse cannot work |
+| contract shifts | soft, weight 5 | shifts above the maximum or below the minimum |
+| consecutive days | soft | days in a row beyond five |
+| shift requests | soft, weight 2 | each shift a nurse asked not to work |
+| split weekends | soft | weekends with only one of the two days worked |
+
+```{r problem}
+nurse <- nurse_problem()
+nurse
+```
+
+## 3. Roster
+
+A swap restricted to shifts on the same day keeps the one-shift-a-day rule
+intact, so it is a good move for this problem:
+
+```{r solve}
+moves <- list(move_change(), move_swap(), move_swap(within = "day"),
+              move_pillar_change())
+res <- solve_plan(nurse, moves = moves, max_steps = 15000, seed = 7)
+res
+explain_score(nurse, res)
+```
+
+## 4. The roster at a glance
+
+```{r roster, fig.height = 5.2}
+sol <- res$solution
+sol$shift <- factor(sol$shift, levels = c("E", "L", "N"),
+                    labels = c("Early", "Late", "Night"))
+off <- nr_unavailable
+
+ggplot(sol, aes(day, nurse)) +
+  geom_tile(aes(fill = shift), colour = "white", linewidth = 0.6) +
+  geom_point(data = off, aes(day, nurse), shape = 4, size = 2,
+             colour = "#B2182B") +
+  geom_vline(xintercept = c(7.5, 14.5, 21.5), colour = "grey70") +
+  scale_fill_manual(values = c(Early = "#F5B841", Late = "#8FA3C7",
+                               Night = "#0F2347")) +
+  scale_x_continuous(breaks = seq(1, 28, by = 7), expand = c(0, 0)) +
+  scale_y_discrete(limits = rev) +
+  labs(x = "Day (weeks start on Monday)", y = NULL, fill = NULL,
+       title = "Four-week roster", subtitle = "x marks a day the nurse cannot work") +
+  theme_minimal(base_size = 11) +
+  theme(panel.grid = element_blank(), legend.position = "top")
+```
+
+## 5. Did everyone get their contract?
+
+```{r contracts}
+n <- table(factor(res$solution$nurse, levels = nr_nurses$nurse))
+contracts <- data.frame(nr_nurses[, c("nurse", "contract", "min_shifts", "max_shifts")],
+                        shifts = as.integer(n))
+contracts$within <- contracts$shifts >= contracts$min_shifts &
+  contracts$shifts <= contracts$max_shifts
+contracts
+```
+
+## 6. Starting from a poor plan
+
+The greedy start used above is already feasible. When the search starts
+from a random roster, there is far more repair to do, and the move that
+fixes most breaches (change) is worth more than the others. That is where
+a bandit selector helps. One seed, as an illustration:
+
+```{r random-start}
+r_uni <- solve_plan(nurse, moves = moves, selector = select_uniform(),
+                    reward = "success", init = "random", max_steps = 6000, seed = 1)
+r_ts <- solve_plan(nurse, moves = moves, selector = select_thompson(),
+                   reward = "success", init = "random", max_steps = 6000, seed = 1)
+rbind(uniform = unclass(r_uni$score), Thompson = unclass(r_ts$score))
+```
+
+One seed proves nothing either way; the README's benchmark repeats this
+over 10 seeds with equal time and a paired test.

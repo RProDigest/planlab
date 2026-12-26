@@ -1,0 +1,163 @@
+---
+title: "Case study: a week of drive tests and site visits"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Case study: a week of drive tests and site visits}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 4, dpi = 110)
+```
+
+A radio network optimisation team has a week of field work to share
+among its engineers: LTE and NR optimisation checks, passive
+intermodulation (PIM) hunts and drive tests at sites across four regions.
+This article plans the week with planlab, reads why the plan lost points,
+and re-plans mid-week when an engineer is off sick.
+
+> **Scope.** The data are made up (`data-raw/drive_test.R` in the package
+> sources). The point is the workflow, not the numbers.
+
+```{r setup}
+library(planlab)
+library(ggplot2)
+```
+
+## 1. The work and the team
+
+```{r data}
+str(dt_visits)
+dt_engineers
+dt_travel
+```
+
+Each visit needs one skill, takes 2 to 6 hours and has a due day. Each
+engineer has a home region and a set of skills, and five engineer-days are
+leave (`dt_leave`).
+
+## 2. The rules
+
+`drive_test_problem()` turns the data into a planning problem. Every visit
+gets an `engineer` and a `day`.
+
+| Rule | Kind | Penalty |
+|---|---|---|
+| skill match | hard | each visit given to an engineer without the skill |
+| on leave | hard | each visit on an engineer's leave day |
+| max hours a day | hard | hours over 8 per engineer-day |
+| travel | soft | travel hours from home region to site |
+| late visit | soft, weight 2 | days late times priority |
+| fair workload | soft, weight 0.5 | distance of each engineer's week from the average |
+
+```{r problem}
+prob <- drive_test_problem()
+prob
+```
+
+## 3. Plan the week
+
+```{r solve}
+res <- solve_plan(prob, max_steps = 20000, seed = 2026)
+res
+```
+
+```{r trace, fig.height = 3}
+plot(res)
+```
+
+## 4. Why did the plan lose points?
+
+```{r explain}
+ex <- explain_score(prob, res)
+ex
+```
+
+All hard rules hold. Most of the remaining cost is travel, which is
+expected: some skills are held by few engineers, so some visits must go
+out of region.
+
+## 5. The week at a glance
+
+```{r week, fig.height = 4.2}
+sol <- res$solution
+load <- aggregate(hours ~ engineer + day, sol, sum)
+visits <- aggregate(visit ~ engineer + day, sol, length)
+week <- merge(load, visits)
+week$day <- factor(c("Mon", "Tue", "Wed", "Thu", "Fri")[week$day],
+                   levels = c("Mon", "Tue", "Wed", "Thu", "Fri"))
+leave <- dt_leave
+leave$day <- factor(c("Mon", "Tue", "Wed", "Thu", "Fri")[leave$day],
+                    levels = levels(week$day))
+
+ggplot(week, aes(day, engineer)) +
+  geom_tile(aes(fill = hours), colour = "white", linewidth = 1) +
+  geom_text(aes(label = paste0(hours, "h\n", visit, ifelse(visit == 1, " visit", " visits"))), size = 3,
+            colour = "white", lineheight = 0.9) +
+  geom_tile(data = leave, fill = "#F5B841", colour = "white", linewidth = 1) +
+  geom_text(data = leave, label = "leave", size = 3, colour = "#0F2347") +
+  scale_fill_gradient(low = "#8FA3C7", high = "#0F2347", limits = c(0, 8)) +
+  scale_y_discrete(limits = rev) +
+  labs(x = NULL, y = NULL, fill = "Hours",
+       title = "Hours and visits per engineer and day") +
+  theme_minimal(base_size = 12) +
+  theme(panel.grid = element_blank())
+```
+
+## 6. Re-plan mid-week
+
+On Tuesday morning engineer E03 calls in sick for the rest of the week.
+Monday's visits are done and must not move. Pin them, add the leave, and
+solve again starting from the current plan:
+
+```{r replan}
+current <- res$solution
+current$done <- current$day == 1
+leave2 <- rbind(dt_leave, data.frame(engineer = "E03", day = 2:5))
+
+p2 <- drive_test_problem(visits = current, leave = leave2)
+p2 <- plan_problem(p2$entities, p2$variables, p2$constraints, p2$facts,
+                   pinned = "done")
+score_plan(p2, current)
+```
+
+The current plan now breaks the leave rule on each of E03's visits after
+Monday. Which acceptor to use matters here, because the search starts
+from an infeasible plan. With a long late-acceptance memory, the early,
+infeasible scores stay in the memory for hundreds of steps, and the search
+accepts almost any soft score while it repairs the hard ones. Plain hill
+climbing changes least but can get stuck with a hard rule still broken. A
+short memory sits between the two:
+
+```{r replan-acceptors}
+acc <- list("hill climbing" = accept_hill(),
+            "late acceptance, 50" = accept_late(50),
+            "late acceptance, 400" = accept_late(400))
+replans <- lapply(acc, function(a) {
+  solve_plan(p2, init = "given", acceptor = a, max_steps = 10000, seed = 1)
+})
+data.frame(
+  acceptor = names(acc),
+  score = vapply(replans, function(r) format(r$score), ""),
+  visits_moved = vapply(replans, function(r) {
+    sum(r$solution$engineer != current$engineer | r$solution$day != current$day)
+  }, 0),
+  row.names = NULL
+)
+```
+
+Checking one re-plan against the rules that matter on the day:
+
+```{r replan-check}
+best <- replans[["late acceptance, 50"]]
+moved <- best$solution$engineer != current$engineer | best$solution$day != current$day
+c(monday_visits_moved = sum(moved & current$done),
+  e03_visits_after_monday = sum(best$solution$engineer == "E03" & best$solution$day > 1))
+```
+
+Pinned visits never move. Two cautions: the fair-workload rule now
+counts E03's short week against the plan, and planlab has no rule yet
+that penalises moving a visit, so add a soft constraint comparing with the
+old plan if keeping changes small matters.

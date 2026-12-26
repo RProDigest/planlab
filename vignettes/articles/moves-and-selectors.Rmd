@@ -1,0 +1,169 @@
+---
+title: "Moves, acceptors and bandit move selection"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Moves, acceptors and bandit move selection}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 4, dpi = 110)
+```
+
+Local search has three moving parts: the **moves** that propose a
+neighbouring plan, the **acceptor** that decides whether to take it, and
+the **selector** that decides which move to try next. This article shows
+each, how to add your own move, and how to compare set-ups fairly.
+
+```{r setup}
+library(planlab)
+library(ggplot2)
+```
+
+## 1. Moves
+
+| Move | What it does | Cost per step |
+|---|---|---|
+| `move_change()` | gives one entity a new value | 1 evaluation |
+| `move_swap()` | swaps one variable between two entities | 1 evaluation |
+| `move_swap(within = "day")` | swaps only between entities with the same `day` | 1 evaluation |
+| `move_pillar_change()` | moves a group sharing a value (part of one nurse's shifts) | 1 evaluation |
+| `move_ruin_recreate()` | removes a few entities and reinserts each where it fits best | about `max_size * candidates` |
+| `move_custom()` | your own function | yours |
+
+`moves_default()` is the first, second and fourth. Ruin and recreate is
+left out by default: with whole-plan scoring it costs about 60 evaluations
+a step and, on the drive-test example, lost under a time budget (see the
+README).
+
+### A custom move
+
+A custom move receives the plan, the problem and the row numbers that
+are not pinned, and returns a changed plan (or `NULL` when it cannot
+move). This one takes a nurse's whole day off, by giving all their shifts
+that day to other nurses:
+
+```{r custom}
+give_day_away <- move_custom("give day away", function(sol, problem, movable) {
+  i <- sample(movable, 1)
+  rows <- movable[sol$nurse[movable] == sol$nurse[i] & sol$day[movable] == sol$day[i]]
+  others <- setdiff(problem$variables$nurse, sol$nurse[i])
+  sol$nurse[rows] <- sample(others, length(rows), replace = TRUE)
+  sol
+})
+
+nurse <- nurse_problem()
+res <- solve_plan(nurse,
+                  moves = c(moves_default(), list(move_swap(within = "day"),
+                                                  give_day_away)),
+                  max_steps = 3000, seed = 3)
+res
+```
+
+## 2. Acceptors
+
+`accept_late()` (the default) is late acceptance hill climbing: it accepts
+a plan no worse than the current one, or no worse than the plan it held
+`length` steps ago. `accept_hill()` only accepts plans that are no worse.
+`accept_anneal()` accepts worse plans with a probability that shrinks as
+the run cools.
+
+```{r acceptors}
+dt <- drive_test_problem()
+acc <- list(hill = accept_hill(), late = accept_late(400),
+            anneal = accept_anneal())
+acc_runs <- do.call(rbind, lapply(names(acc), function(a) {
+  do.call(rbind, lapply(1:3, function(s) {
+    r <- solve_plan(dt, acceptor = acc[[a]], max_steps = 3000, seed = s)
+    data.frame(acceptor = a, seed = s, soft = r$score[["soft"]])
+  }))
+}))
+aggregate(soft ~ acceptor, acc_runs, mean)
+```
+
+Three seeds and 3,000 steps is a small test; run longer and with more
+seeds before choosing.
+
+## 3. Selectors: letting a bandit pick the move
+
+Each move is an arm of a multi-armed bandit. When a move finds a plan
+better than the current one the selector is rewarded, and it shifts its
+choices towards the moves that pay off.
+
+| Selector | Rule |
+|---|---|
+| `select_uniform()` | random, equal chances (default) |
+| `select_eps_greedy()` | best success rate, random with probability `epsilon` |
+| `select_ucb()` | UCB1: success rate plus an exploration bonus |
+| `select_thompson()` | Thompson sampling from a Beta posterior |
+| `select_pursuit()` | adaptive pursuit, with a floor `p_min` per move |
+
+`reward` in `solve_plan()` sets what counts as a success: `"per_eval"`
+(the default, success divided by the evaluations the move used),
+`"success"` or `"delta"` (the size of the improvement).
+
+### A paired comparison
+
+Search is random, so compare set-ups on the same seeds. This runs uniform
+choice and Thompson sampling from a random nurse roster, where there is a
+lot of repair to do:
+
+```{r compare}
+moves <- list(move_change(), move_swap(), move_swap(within = "day"),
+              move_pillar_change())
+sel <- list(uniform = select_uniform(), Thompson = select_thompson())
+runs <- list()
+for (s in 1:5) for (nm in names(sel)) {
+  r <- solve_plan(nurse, moves = moves, selector = sel[[nm]], reward = "success",
+                  init = "random", max_steps = 3000, seed = s)
+  runs[[length(runs) + 1]] <- list(selector = nm, seed = s, result = r)
+}
+scores <- do.call(rbind, lapply(runs, function(x) data.frame(
+  selector = x$selector, seed = x$seed,
+  hard = x$result$score[["hard"]], soft = x$result$score[["soft"]])))
+wide <- reshape(scores, idvar = "seed", timevar = "selector", direction = "wide")
+wide
+better <- with(wide, hard.Thompson > hard.uniform |
+                 (hard.Thompson == hard.uniform & soft.Thompson > soft.uniform))
+```
+
+Thompson sampling did better on `r sum(better)` of `r length(better)` seeds
+in this short run. The larger benchmark in the README (10 seeds, 30
+seconds each) found Thompson better on all 10 seeds from a random start,
+and no difference from the greedy start.
+
+What the bandit learned shows in how often it picked each move:
+
+```{r shares}
+share <- do.call(rbind, lapply(runs, function(x) data.frame(
+  selector = x$selector, move = x$result$moves$move,
+  share = x$result$moves$picked / x$result$steps)))
+aggregate(share ~ selector + move, share, function(v) round(mean(v), 2))
+```
+
+And the best hard score over the run, for one seed:
+
+```{r trace, fig.height = 3.5}
+tr <- do.call(rbind, lapply(runs[1:2], function(x) {
+  data.frame(selector = x$selector, step = x$result$trace$step,
+             best_hard = x$result$trace$best_hard)
+}))
+ggplot(tr, aes(step, best_hard, colour = selector)) +
+  geom_step(linewidth = 0.8) +
+  scale_colour_manual(values = c(uniform = "#8A94A6", Thompson = "#0F2347")) +
+  labs(x = "Step", y = "Best hard score", colour = NULL,
+       title = "Nurse roster from a random start, seed 1") +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "top")
+```
+
+## 4. When to use a bandit
+
+* From the greedy start, which is usually already feasible, the benchmarks
+  found no gain, so the default stays `select_uniform()`.
+* From a random or poor start, where one move does most of the repair,
+  `select_thompson()` helped.
+* A bandit can only learn from moves that sometimes succeed. If improving
+  moves are very rare, it has little to go on.

@@ -1,0 +1,180 @@
+---
+title: "Writing your own problem: an exam timetable"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Writing your own problem: an exam timetable}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 4, dpi = 110)
+```
+
+This article builds a planning problem from nothing: a small exam
+timetable. It shows the four things a constraint can return, how each one
+shows up in the score breakdown, and how weights change the plan.
+
+```{r setup}
+library(planlab)
+```
+
+## 1. The data
+
+Fourteen exams must each get a time slot (six slots over three days, a
+morning and an afternoon each) and a room. Some pairs of exams share
+students, so they must not sit at the same time. The data are made up.
+
+```{r data}
+set.seed(11)
+exams <- data.frame(
+  exam = sprintf("X%02d", 1:14),
+  students = sample(c(25, 40, 60, 90, 120), 14, replace = TRUE)
+)
+rooms <- c(Hall = 150, Lab = 100, Seminar = 40)
+
+# Pairs of exams that share students
+pairs <- t(combn(exams$exam, 2))
+clash <- data.frame(a = pairs[, 1], b = pairs[, 2])
+clash <- clash[sample(nrow(clash), 22), ]
+rownames(clash) <- NULL
+
+head(exams)
+head(clash)
+```
+
+The **planning entities** are the exams. The **planning variables** are
+`slot` (1 to 6) and `room`. Everything else, the room sizes and the clash
+list, are **problem facts**.
+
+## 2. Four kinds of constraint result
+
+A constraint is a function of the plan `sol` and the `facts`. What it
+returns decides how much the breakdown can tell you.
+
+**A logical or numeric vector, one value per entity.** Fast, and the
+breakdown lists the exams that broke the rule. Room too small:
+
+```{r room-size}
+too_small <- constraint_hard("room big enough", function(sol, facts) {
+  sol$students > facts$rooms[sol$room]
+})
+```
+
+**A named vector, one value per group.** The breakdown lists the groups.
+Two exams in the same room at the same time:
+
+```{r room-clash}
+double_booked <- constraint_hard("one exam per room and slot", function(sol, facts) {
+  n <- table(paste(sol$room, "slot", sol$slot))
+  (n - 1)[n > 1]
+})
+```
+
+**A data frame of matches.** The most flexible, and the slowest, because
+R builds data frames slowly. Use it when a breach involves several
+entities, like a pair of clashing exams:
+
+```{r student-clash}
+pair_slots <- function(sol, facts) {
+  s <- stats::setNames(sol$slot, sol$exam)
+  cl <- facts$clash[facts$clash$a %in% sol$exam & facts$clash$b %in% sol$exam, ]
+  cl$slot_a <- s[cl$a]
+  cl$slot_b <- s[cl$b]
+  cl
+}
+same_time <- constraint_hard("no shared students at once", function(sol, facts) {
+  cl <- pair_slots(sol, facts)
+  cl[cl$slot_a == cl$slot_b, c("a", "b", "slot_a"), drop = FALSE]
+})
+back_to_back <- constraint_soft("no back-to-back on a day", function(sol, facts) {
+  cl <- pair_slots(sol, facts)
+  same_day <- (cl$slot_a + 1) %/% 2 == (cl$slot_b + 1) %/% 2
+  cl[same_day & cl$slot_a != cl$slot_b, c("a", "b", "slot_a", "slot_b"), drop = FALSE]
+})
+```
+
+**A single number.** Only the total is reported. Big exams should come
+early, so the cost is students times slot, scaled down:
+
+```{r big-early}
+big_early <- constraint_soft("big exams early", function(sol, facts) {
+  sum(sol$students[sol$students >= 90] * (sol$slot[sol$students >= 90] - 1)) / 100
+})
+```
+
+Each constraint must work on any subset of the rows, because the greedy
+start places exams one at a time. All of these do: they only look at the
+rows they are given.
+
+## 3. The problem and a first plan
+
+```{r problem}
+timetable <- plan_problem(
+  entities = exams,
+  variables = list(slot = 1:6, room = names(rooms)),
+  constraints = list(too_small, double_booked, same_time, back_to_back, big_early),
+  facts = list(rooms = rooms, clash = clash)
+)
+timetable
+
+res <- solve_plan(timetable, max_steps = 4000, seed = 1)
+res
+```
+
+## 4. Reading the breakdown
+
+```{r explain}
+explain_score(timetable, res)
+```
+
+The `matches` column counts the rows a constraint returned (or the `TRUE`
+values); it is `NA` for constraints that return a single number. Below the
+table, each breached rule lists its rows, so you can see which pair of
+exams sits back to back.
+
+The plan itself:
+
+```{r plan}
+plan <- res$solution[order(res$solution$slot, res$solution$room), ]
+plan$when <- paste0("Day ", (plan$slot + 1) %/% 2,
+                    ifelse(plan$slot %% 2 == 1, " am", " pm"))
+plan[, c("when", "room", "exam", "students")]
+```
+
+## 5. Changing a weight
+
+Weights trade soft goals against each other. Here back-to-back exams
+are made five times as costly. The search now pays five points for every
+back-to-back pair, so it will give up some of the big-exams-early goal to
+remove one where it can:
+
+```{r weights}
+timetable2 <- plan_problem(
+  entities = exams,
+  variables = list(slot = 1:6, room = names(rooms)),
+  constraints = list(
+    too_small, double_booked, same_time,
+    constraint_soft("no back-to-back on a day", back_to_back$fn, weight = 5),
+    big_early
+  ),
+  facts = list(rooms = rooms, clash = clash)
+)
+res2 <- solve_plan(timetable2, max_steps = 4000, seed = 1)
+explain_score(timetable2, res2)$summary
+```
+
+Each run is random, so compare weightings over a few seeds before drawing
+conclusions; the next article shows how.
+
+## 6. Checklist for your own constraints
+
+* Return how badly the rule is broken, as a non-negative number. planlab
+  makes it negative in the score.
+* Prefer vectors over data frames in rules that run on large plans.
+* Work on any subset of rows.
+* Keep anything the solver never changes in `facts`, not in global
+  variables, so the problem is self-contained.
+* Check a rule by hand on a plan you know is bad with `explain_score()`
+  before you solve.

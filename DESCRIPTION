@@ -17,10 +17,12 @@ Description: Solves planning problems such as rosters, schedules and
     known as adaptive operator selection. Every score
     can be broken down by constraint and by the rows that broke it.
 License: GPL-3
+URL: https://github.com/RProDigest/planlab, https://rprodigest.github.io/planlab/
+BugReports: https://github.com/RProDigest/planlab/issues
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
 Imports: stats, graphics, utils
-Suggests: testthat (>= 3.0.0), knitr, rmarkdown
+Suggests: testthat (>= 3.0.0), knitr, rmarkdown, ggplot2
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 LazyData: true

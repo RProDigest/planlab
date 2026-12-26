@@ -1,0 +1,39 @@
+url: https://rprodigest.github.io/planlab/
+template:
+  bootstrap: 5
+articles:
+- title: Get started
+  contents:
+  - planlab
+  - articles/writing-constraints
+  - articles/moves-and-selectors
+- title: Case studies
+  contents:
+  - articles/drive-test-roster
+  - articles/nurse-roster
+reference:
+- title: Describe a problem
+  contents:
+  - plan_problem
+  - constraint_hard
+  - constraint_soft
+- title: Solve and explain
+  contents:
+  - solve_plan
+  - score_plan
+  - explain_score
+  - plot.plan_result
+- title: Search settings
+  contents:
+  - moves
+  - acceptors
+  - selectors
+- title: Example problems and data
+  contents:
+  - drive_test_problem
+  - drive_test_data
+  - nurse_problem
+  - nurse_data
+- title: Package
+  contents:
+  - planlab-package

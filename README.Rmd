@@ -91,6 +91,18 @@ explain_score(nurse, res_n)$summary
 `move_swap(within = "day")` swaps the nurses of two shifts on the same day,
 which keeps the one-shift-a-day rule intact.
 
+## Articles
+
+Longer worked examples, built from real runs:
+
+| Article | What it covers |
+|---|---|
+| [Planning with planlab](https://rprodigest.github.io/planlab/articles/planlab.html) ([source](https://github.com/RProDigest/planlab/blob/main/vignettes/planlab.Rmd)) | the vocabulary, solving, score breakdowns, pinning |
+| [Writing your own problem: an exam timetable](https://rprodigest.github.io/planlab/articles/writing-constraints.html) ([source](https://github.com/RProDigest/planlab/blob/main/vignettes/articles/writing-constraints.Rmd)) | a problem from scratch, the four kinds of constraint result, weights |
+| [Moves, acceptors and bandit move selection](https://rprodigest.github.io/planlab/articles/moves-and-selectors.html) ([source](https://github.com/RProDigest/planlab/blob/main/vignettes/articles/moves-and-selectors.Rmd)) | custom moves, acceptors, a seed-paired selector comparison |
+| [Case study: a week of drive tests and site visits](https://rprodigest.github.io/planlab/articles/drive-test-roster.html) ([source](https://github.com/RProDigest/planlab/blob/main/vignettes/articles/drive-test-roster.Rmd)) | planning a field team's week and re-planning when an engineer is off sick |
+| [Case study: a four-week nurse roster](https://rprodigest.github.io/planlab/articles/nurse-roster.html) ([source](https://github.com/RProDigest/planlab/blob/main/vignettes/articles/nurse-roster.Rmd)) | 264 shifts, 18 nurses, contracts, rest rules and requests |
+
 ## How the search works
 
 1. **Construction**: first fit places each visit where it scores best given

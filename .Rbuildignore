@@ -7,3 +7,8 @@
 ^bench$
 ^README\.html$
 ^LICENSE$
+^_pkgdown\.yml$
+^\.github$
+^docs$
+^pkgdown$
+^vignettes/articles$
