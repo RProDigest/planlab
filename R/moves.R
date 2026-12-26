@@ -7,7 +7,9 @@
 #' * `move_change()` gives one entity a new value for one variable
 #'   (move visit 12 to Thursday).
 #' * `move_swap()` swaps the values of one variable between two entities
-#'   (two visits trade engineers).
+#'   (two visits trade engineers). With `within`, both entities must share
+#'   the value of that entity column, for example two shifts on the same
+#'   day, which keeps day-level rules intact.
 #' * `move_pillar_change()` takes the entities that share a value (all of
 #'   one engineer's visits, or a random part of them when `sub = TRUE`) and
 #'   gives them all a new value.
@@ -25,6 +27,8 @@
 #'
 #' @param variables Names of the planning variables the move may change.
 #'   `NULL` means all of them.
+#' @param within For `move_swap()`, optional name of an entity column; only
+#'   entities with the same value in it are swapped.
 #' @param sub For `move_pillar_change()`, move a random non-empty part of
 #'   the pillar instead of all of it.
 #' @param min_size,max_size For `move_ruin_recreate()`, how many entities
@@ -83,20 +87,36 @@ move_change <- function(variables = NULL) {
 
 #' @rdname moves
 #' @export
-move_swap <- function(variables = NULL) {
-  new_move("swap", function(sol, ctx) {
+move_swap <- function(variables = NULL, within = NULL) {
+  if (!is.null(within) && (!is.character(within) || length(within) != 1L)) {
+    stop("`within` must be the name of one entity column.", call. = FALSE)
+  }
+  name <- if (is.null(within)) "swap" else paste0("swap_within_", within)
+  new_move(name, function(sol, ctx) {
     if (length(ctx$movable) < 2L) return(NULL)
     vars <- pick_vars(ctx, variables)
     v <- sample1(vars)
-    ij <- ctx$movable[sample.int(length(ctx$movable), 2L)]
     x <- sol[[v]]
-    if (x[ij[1]] == x[ij[2]]) {
-      # try a few times to find two entities with different values
-      for (t in 1:5) {
-        ij <- ctx$movable[sample.int(length(ctx$movable), 2L)]
-        if (x[ij[1]] != x[ij[2]]) break
+    if (!is.null(within)) {
+      if (!within %in% names(sol)) {
+        stop("Column '", within, "' given as `within` is not in the plan.",
+             call. = FALSE)
       }
-      if (x[ij[1]] == x[ij[2]]) return(NULL)
+      g <- sol[[within]]
+      i <- sample1(ctx$movable)
+      pool <- ctx$movable[g[ctx$movable] == g[i] & x[ctx$movable] != x[i]]
+      if (length(pool) == 0L) return(NULL)
+      ij <- c(i, sample1(pool))
+    } else {
+      ij <- ctx$movable[sample.int(length(ctx$movable), 2L)]
+      if (x[ij[1]] == x[ij[2]]) {
+        # try a few times to find two entities with different values
+        for (t in 1:5) {
+          ij <- ctx$movable[sample.int(length(ctx$movable), 2L)]
+          if (x[ij[1]] != x[ij[2]]) break
+        }
+        if (x[ij[1]] == x[ij[2]]) return(NULL)
+      }
     }
     sol[[v]][ij] <- x[rev(ij)]
     sol

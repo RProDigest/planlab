@@ -74,3 +74,21 @@ test_that("custom moves are called with the plan, problem and movable rows", {
   expect_output(print(mv), "mine")
   expect_error(move_custom("x", 1), "function")
 })
+
+test_that("swap within a column only swaps entities that share its value", {
+  set.seed(8)
+  p <- nurse_problem()
+  ctx <- make_ctx(p)
+  sol <- planlab:::construct_random(p)
+  mv <- move_swap(within = "day")
+  expect_equal(mv$name, "swap_within_day")
+  for (r in 1:30) {
+    new <- mv$fn(sol, ctx)
+    if (is.null(new)) next
+    changed <- which(new$nurse != sol$nurse)
+    expect_length(changed, 2)
+    expect_equal(length(unique(sol$day[changed])), 1)
+  }
+  expect_error(move_swap(within = 1), "one entity column")
+  expect_error(move_swap(within = "nope")$fn(sol, ctx), "not in the plan")
+})

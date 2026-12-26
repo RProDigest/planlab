@@ -186,6 +186,25 @@ res_ap <- solve_plan(prob, selector = select_pursuit(p_min = 0.1),
 res_ap$moves
 ```
 
+## A larger example
+
+`nurse_problem()` is a four-week nurse roster with 264 shift slots and 18
+nurses. A swap restricted to shifts on the same day suits it, because it
+never breaks the one-shift-a-day rule:
+
+```{r}
+nurse <- nurse_problem()
+nurse
+res_n <- solve_plan(nurse,
+                    moves = list(move_change(), move_swap(within = "day")),
+                    max_steps = 1500, seed = 1)
+res_n$score
+```
+
+In the package's benchmark on this problem, Thompson sampling beat
+uniform move choice on every seed when the search started from a random
+plan, but made no difference from the greedy start.
+
 ## Re-planning with pinned visits
 
 Plans change mid-week. Suppose Monday's visits are done and engineer E03 is

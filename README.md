@@ -61,7 +61,7 @@ res
 #> <plan_result>
 #>   Best score:  0hard/-35.25soft (feasible)
 #>   Start score: 0hard/-61.25soft (greedy)
-#>   Steps:       30000 (30,000 score evaluations) in 16.8 s, stopped by max_steps
+#>   Steps:       30000 (30,000 score evaluations) in 15.2 s, stopped by max_steps
 #>   Search:      late acceptance (400), moves chosen by uniform
 #> 
 #>           move picked improved accepted improve_rate evaluations
@@ -99,6 +99,37 @@ plot(res)
 ```
 
 ![](man/figures/README-plot-1.png)<!-- -->
+
+## A bigger example: a four-week nurse roster
+
+`nurse_problem()` fills 264 early, late and night shifts from 18 nurses,
+with rules on one shift a day, rest after nights, head-nurse cover,
+contracts, runs of working days, requests and split weekends.
+
+``` r
+nurse <- nurse_problem()
+res_n <- solve_plan(
+  nurse,
+  moves = list(move_change(), move_swap(), move_swap(within = "day"),
+               move_pillar_change()),
+  max_steps = 5000, seed = 1
+)
+res_n$score
+#> 0hard/-20soft (feasible)
+explain_score(nurse, res_n)$summary
+#>         constraint level weight matches penalty score_impact
+#> 1  one shift a day  hard      1       0       0            0
+#> 2 rest after night  hard      1       0       0            0
+#> 3       head nurse  hard      1       0       0            0
+#> 4      unavailable  hard      1       0       0            0
+#> 5   split weekends  soft      1      11      16          -16
+#> 6 consecutive days  soft      1       3       4           -4
+#> 7  contract shifts  soft      5       0       0            0
+#> 8   shift requests  soft      2       0       0            0
+```
+
+`move_swap(within = "day")` swaps the nurses of two shifts on the same
+day, which keeps the one-shift-a-day rule intact.
 
 ## How the search works
 
@@ -178,6 +209,44 @@ beats random choice, so `select_uniform()` stays the default. The likely
 reason is that the three cheap moves are about equally useful here; a
 problem where one move is clearly better or worse at different stages is
 where a bandit should help.
+
+**Third round: a larger nurse roster.** `nurse_problem()` has 264 shift
+slots over four weeks, 18 nurses, four hard rules and four soft ones.
+Four moves: change, swap, swap within the same day and pillar change. 30
+seconds a run, 10 seeds, each bandit paired with uniform on the same
+seed (`bench/nurse.R`).
+
+From a **random start** (much to repair; no run reached 0hard in 30
+seconds):
+
+| Set-up                    | Mean hard | Mean soft | vs uniform, same seed | Wilcoxon p |
+|---------------------------|----------:|----------:|-----------------------|-----------:|
+| Thompson, success reward  |     -54.4 |    -239.4 | better on 10 of 10    |      0.006 |
+| adaptive pursuit, success |     -57.6 |    -251.3 | better on 8 of 10     |      0.025 |
+| adaptive pursuit, delta   |     -58.9 |    -304.8 | better on 4 of 10     |       0.54 |
+| uniform                   |     -60.1 |    -335.7 |                       |            |
+| UCB1, delta               |     -61.6 |    -337.4 | better on 5 of 10     |       0.31 |
+
+Here Thompson sampling learned to spend about 70% of steps on the change
+move, which repairs hard breaches fastest, and beat uniform choice on
+every seed.
+
+From the **greedy start** (the default, already feasible):
+
+| Set-up                    | Mean soft | vs uniform, same seed         | Wilcoxon p |
+|---------------------------|----------:|-------------------------------|-----------:|
+| adaptive pursuit, success |     -21.6 | better on 4, worse on 4 of 10 |       0.73 |
+| adaptive pursuit, delta   |     -22.3 | better on 5, worse on 4 of 10 |       0.95 |
+| uniform                   |     -22.4 |                               |            |
+| Thompson, success         |     -22.7 | better on 4, worse on 5 of 10 |       0.95 |
+| UCB1, delta               |     -23.2 | better on 2, worse on 3 of 10 |       0.42 |
+
+All 50 greedy-start runs were feasible, and no bandit differed from
+uniform. So the bandit pays when the search starts far from a good plan
+and one move is clearly the most useful, and makes no difference once a
+good first plan is in hand. `select_uniform()` with the greedy start
+stays the default; use `select_thompson()` when you start from a random
+or poor plan.
 
 ## Status
 

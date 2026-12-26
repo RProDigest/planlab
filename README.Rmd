@@ -70,6 +70,27 @@ explain_score(prob, res)
 plot(res)
 ```
 
+## A bigger example: a four-week nurse roster
+
+`nurse_problem()` fills 264 early, late and night shifts from 18 nurses,
+with rules on one shift a day, rest after nights, head-nurse cover,
+contracts, runs of working days, requests and split weekends.
+
+```{r nurse}
+nurse <- nurse_problem()
+res_n <- solve_plan(
+  nurse,
+  moves = list(move_change(), move_swap(), move_swap(within = "day"),
+               move_pillar_change()),
+  max_steps = 5000, seed = 1
+)
+res_n$score
+explain_score(nurse, res_n)$summary
+```
+
+`move_swap(within = "day")` swaps the nurses of two shifts on the same day,
+which keeps the one-shift-a-day rule intact.
+
 ## How the search works
 
 1. **Construction**: first fit places each visit where it scores best given
@@ -100,7 +121,8 @@ run of each and will vary with the machine.
 **First round: moves and selectors.**
 
 ```{r, echo = FALSE, results = "asis"}
-for (f in c("bench/selectors-results.md", "bench/rewards-results.md")) {
+for (f in c("bench/selectors-results.md", "bench/rewards-results.md",
+           "bench/nurse-results.md")) {
   if (file.exists(f)) cat(readLines(f), sep = "\n")
   cat("\n\n")
 }

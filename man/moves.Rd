@@ -12,7 +12,7 @@
 \usage{
 move_change(variables = NULL)
 
-move_swap(variables = NULL)
+move_swap(variables = NULL, within = NULL)
 
 move_pillar_change(variables = NULL, sub = TRUE)
 
@@ -25,6 +25,9 @@ moves_default()
 \arguments{
 \item{variables}{Names of the planning variables the move may change.
 \code{NULL} means all of them.}
+
+\item{within}{For \code{move_swap()}, optional name of an entity column; only
+entities with the same value in it are swapped.}
 
 \item{sub}{For \code{move_pillar_change()}, move a random non-empty part of
 the pillar instead of all of it.}
@@ -54,7 +57,9 @@ solver keeps a set of moves and, at each step, a selector (see
 \item \code{move_change()} gives one entity a new value for one variable
 (move visit 12 to Thursday).
 \item \code{move_swap()} swaps the values of one variable between two entities
-(two visits trade engineers).
+(two visits trade engineers). With \code{within}, both entities must share
+the value of that entity column, for example two shifts on the same
+day, which keeps day-level rules intact.
 \item \code{move_pillar_change()} takes the entities that share a value (all of
 one engineer's visits, or a random part of them when \code{sub = TRUE}) and
 gives them all a new value.
