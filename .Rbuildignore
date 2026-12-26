@@ -1,0 +1,9 @@
+^data-raw$
+^README\.Rmd$
+^\.git$
+^.*\.Rproj$
+^\.Rproj\.user$
+^LICENSE\.md$
+^bench$
+^README\.html$
+^LICENSE$

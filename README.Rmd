@@ -1,0 +1,115 @@
+---
+output: github_document
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.path = "man/figures/README-")
+```
+
+# planlab
+
+Constraint-based planning in R: rosters, schedules and field-visit plans
+solved by local search, with an optional bandit that learns which move to
+try next and a score breakdown that says why a plan lost points.
+
+You describe
+
+* the **planning entities** (the rows that get assigned, such as visits),
+* the **planning variables** with their allowed values (engineer, day),
+* **hard constraints** that must hold and **soft constraints** to trade
+  off, each written as a plain R function that returns a penalty,
+
+and `solve_plan()` searches for a good plan. Scores read like
+`-2hard/-35soft` and compare hard first. The vocabulary follows
+constraint solvers such as Timefold and SolverForge.
+
+## Installation
+
+```r
+# install.packages("remotes")
+remotes::install_github("RProDigest/planlab", build_vignettes = TRUE)
+```
+
+## Example: a week of drive tests and site visits
+
+The package ships a made-up roster of 60 site visits (LTE and NR
+optimisation checks, PIM hunts and drive tests) for 8 field engineers over
+five days. Each visit needs an engineer with the right skill and a day.
+
+```{r}
+library(planlab)
+
+prob <- drive_test_problem()
+prob
+```
+
+The constraints are ordinary R. This one returns the hours each
+engineer-day runs over 8:
+
+```{r, eval = FALSE}
+constraint_hard("max hours a day", function(sol, facts) {
+  load <- rowsum(sol$hours, paste(sol$engineer, sol$day))[, 1]
+  (load - facts$max_hours)[load > facts$max_hours]
+})
+```
+
+Solve it:
+
+```{r}
+res <- solve_plan(prob, max_steps = 30000, seed = 2026)
+res
+```
+
+See where the remaining points went:
+
+```{r}
+explain_score(prob, res)
+```
+
+```{r plot, fig.width = 8, fig.height = 3}
+plot(res)
+```
+
+## How the search works
+
+1. **Construction**: first fit places each visit where it scores best given
+   those placed before it.
+2. **Local search**: at each step a **selector** picks a **move**
+   (`move_change()`, `move_swap()`, `move_pillar_change()`,
+   `move_ruin_recreate()` or your own `move_custom()`), the move proposes
+   a neighbouring plan, and an **acceptor** decides whether to take it:
+   late acceptance hill climbing by default, or hill climbing or simulated
+   annealing.
+3. **Adaptive operator selection**: the selector can be a multi-armed
+   bandit (Thompson sampling, UCB1 or epsilon-greedy) instead of the
+   default uniform choice. Moves that keep finding better plans get picked
+   more, and a forgetting factor lets it follow the shift from big moves
+   early to small moves late. These are the same bandit rules as in the banditlab package.
+
+Pin entities that must not move (visits already done) with
+`plan_problem(pinned = ...)` and re-plan from the current plan with
+`solve_plan(init = "given")`. See `vignette("planlab")`.
+
+## A first comparison of selectors
+
+`bench/selectors.R` in the source repository runs each set-up on the
+drive-test roster for the same wall-clock time with several seeds. The
+numbers below are from one run of it and will vary with the machine.
+
+```{r, echo = FALSE, results = "asis"}
+bench <- "bench/selectors-results.md"
+if (file.exists(bench)) cat(readLines(bench), sep = "\n")
+```
+
+## Status
+
+Version 0.1.0, a first working version.
+
+* Every step re-scores the whole plan; there is no incremental scoring
+  yet, so large problems are slow.
+* One value per planning variable; no built-in chained variables for
+  vehicle routing.
+
+## Licence
+
+GPL-3

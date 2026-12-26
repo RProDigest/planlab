@@ -1,0 +1,45 @@
+                          config seed hard   soft steps evaluations
+1         uniform, 3 small moves    1    0 -26.25 75400       75397
+2        Thompson, 3 small moves    1    0 -28.50 73650       73650
+3            UCB1, 3 small moves    1    0 -29.75 73200       73200
+4  epsilon-greedy, 3 small moves    1    0 -36.25 73750       73750
+5               uniform, 4 moves    1    0 -47.75  5450       87910
+6              Thompson, 4 moves    1    0 -50.00  1900       87760
+7     Thompson per-eval, 4 moves    1    0 -45.75  6100       88080
+8                  UCB1, 4 moves    1    0 -44.00  2150       87710
+9         uniform, 3 small moves    2    0 -25.00 73900       73898
+10       Thompson, 3 small moves    2    0 -26.50 73450       73450
+11           UCB1, 3 small moves    2    0 -30.00 72950       72950
+12 epsilon-greedy, 3 small moves    2    0 -34.25 73200       73200
+13              uniform, 4 moves    2    0 -47.00  5400       82540
+14             Thompson, 4 moves    2    0 -52.00  1650       81230
+15    Thompson per-eval, 4 moves    2    0 -49.25  5450       81190
+16                 UCB1, 4 moves    2    0 -48.50  1700       74620
+17        uniform, 3 small moves    3    0 -37.00 70350       70349
+18       Thompson, 3 small moves    3    0 -41.25 35000       34998
+19           UCB1, 3 small moves    3    0 -34.25 40700       40699
+20 epsilon-greedy, 3 small moves    3    0 -34.25 53900       53899
+21              uniform, 4 moves    3    0 -46.50  5050       81670
+22             Thompson, 4 moves    3    0 -47.00   950       43030
+23    Thompson per-eval, 4 moves    3    0 -50.25  2850       40930
+24                 UCB1, 4 moves    3    0 -48.50  2600       84800
+25        uniform, 3 small moves    4    0 -29.25 70800       70800
+26       Thompson, 3 small moves    4    0 -42.25 37800       37799
+27           UCB1, 3 small moves    4    0 -39.25 37000       37000
+28 epsilon-greedy, 3 small moves    4    0 -33.00 68900       68900
+29              uniform, 4 moves    4    0 -49.75  5050       82350
+30             Thompson, 4 moves    4    0 -57.25   950       43050
+31    Thompson per-eval, 4 moves    4    0 -55.75  3550       53130
+32                 UCB1, 4 moves    4    0 -50.00  1950       83830
+                        config   soft   steps soft_best soft_worst
+        uniform, 3 small moves -29.38 72612.5    -25.00     -37.00
+           UCB1, 3 small moves -33.31 55962.5    -29.75     -39.25
+ epsilon-greedy, 3 small moves -34.44 67437.5    -33.00     -36.25
+       Thompson, 3 small moves -34.62 54975.0    -26.50     -42.25
+                 UCB1, 4 moves -47.75  2100.0    -44.00     -50.00
+              uniform, 4 moves -47.75  5237.5    -46.50     -49.75
+    Thompson per-eval, 4 moves -50.25  4487.5    -45.75     -55.75
+             Thompson, 4 moves -51.56  1362.5    -47.00     -57.25
+
+R R version 4.3.3 (2024-02-29) | 30 s per run | 4 seeds
+END

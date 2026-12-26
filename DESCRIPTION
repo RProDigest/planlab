@@ -1,0 +1,28 @@
+Package: planlab
+Type: Package
+Title: Constraint-Based Planning with Adaptive Local Search
+Version: 0.1.0
+Authors@R: person("Mubanga", "Nsofu", email = "RProDigest@protonmail.com",
+    role = c("aut", "cre", "cph"))
+Description: Solves planning problems such as rosters, schedules and
+    field-visit assignments by local search. A problem is a table of
+    planning entities, one or more planning variables with their value
+    domains, and hard and soft constraints written as plain R functions.
+    The solver builds a first plan by a greedy construction heuristic and
+    improves it with change, swap, pillar and ruin-and-recreate moves under
+    hill climbing, late acceptance (Burke and Bykov (2017)
+    <doi:10.1016/j.ejor.2016.07.012>) or simulated annealing. Moves are
+    picked at random or by a multi-armed bandit (epsilon-greedy, UCB1 or
+    Thompson sampling) that learns which move to try next, an approach
+    known as adaptive operator selection. Every score
+    can be broken down by constraint and by the rows that broke it.
+License: GPL-3
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: stats, graphics, utils
+Suggests: testthat (>= 3.0.0), knitr, rmarkdown
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+LazyData: true
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.1

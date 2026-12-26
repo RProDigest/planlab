@@ -1,0 +1,6 @@
+.Rproj.user
+.Rhistory
+README.html
+inst/doc
+*.tar.gz
+*.Rcheck/
