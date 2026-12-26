@@ -48,3 +48,27 @@ test_that("uniform selection is roughly even", {
   arms <- replicate(4000, select_uniform()$choose(st))
   expect_true(all(abs(table(arms) / 4000 - 0.25) < 0.03))
 })
+
+test_that("adaptive pursuit favours the best arm but keeps a floor", {
+  set.seed(12)
+  sel <- select_pursuit(p_min = 0.1)
+  st <- planlab:::selector_state(3)
+  for (t in 1:500) {
+    arm <- sel$choose(st)
+    planlab:::selector_update(sel, st, arm, stats::rbinom(1, 1, c(0.05, 0.6, 0.1)[arm]))
+  }
+  expect_equal(which.max(st$p), 2)
+  expect_true(all(st$p >= 0.1 - 1e-8))
+  expect_equal(sum(st$p), 1)
+  expect_error(select_pursuit(p_min = 0.5)$choose(planlab:::selector_state(3)),
+               "p_min")
+})
+
+test_that("every reward rule runs", {
+  p <- toy_problem()
+  for (rw in c("per_eval", "success", "delta")) {
+    r <- solve_plan(p, selector = select_pursuit(), reward = rw, init = "random",
+                    max_steps = 300, seed = 1)
+    expect_gte(r$score[["hard"]], 0)
+  }
+})

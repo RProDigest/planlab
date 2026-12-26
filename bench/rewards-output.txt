@@ -1,0 +1,111 @@
+                           config seed hard   soft steps share_change
+1                         uniform    1    0 -31.50 66400   0.33668675
+2  Thompson, success, decay 0.995    1    0 -31.50 64400   0.38096273
+3       Thompson, delta, no decay    1    0 -29.00 69850   0.75756621
+4                     UCB1, delta    1    0 -35.00 67100   0.35873323
+5           epsilon-greedy, delta    1    0 -36.25 61850   0.89008892
+6         adaptive pursuit, delta    1    0 -31.00 63200   0.52534810
+7       adaptive pursuit, success    1    0 -29.25 67700   0.61812408
+8                         uniform    2    0 -28.00 67550   0.33301258
+9  Thompson, success, decay 0.995    2    0 -30.75 60250   0.39365975
+10      Thompson, delta, no decay    2    0 -33.25 67800   0.78025074
+11                    UCB1, delta    2    0 -33.50 63400   0.36460568
+12          epsilon-greedy, delta    2    0 -37.75 62350   0.03939054
+13        adaptive pursuit, delta    2    0 -32.25 59800   0.62704013
+14      adaptive pursuit, success    2    0 -27.00 66350   0.60226074
+15                        uniform    3    0 -38.25 67550   0.33344189
+16 Thompson, success, decay 0.995    3    0 -36.75 62450   0.36244996
+17      Thompson, delta, no decay    3    0 -38.00 64700   0.88693972
+18                    UCB1, delta    3    0 -28.00 65900   0.35015175
+19          epsilon-greedy, delta    3    0 -30.75 65350   0.91723030
+20        adaptive pursuit, delta    3    0 -26.25 64550   0.57631294
+21      adaptive pursuit, success    3    0 -32.00 56350   0.57206744
+22                        uniform    4    0 -29.75 61200   0.33558824
+23 Thompson, success, decay 0.995    4    0 -31.50 58550   0.39873612
+24      Thompson, delta, no decay    4    0 -30.25 56850   0.78063325
+25                    UCB1, delta    4    0 -30.00 57200   0.35678322
+26          epsilon-greedy, delta    4    0 -32.75 53550   0.93105509
+27        adaptive pursuit, delta    4    0 -34.00 58600   0.53232082
+28      adaptive pursuit, success    4    0 -36.25 54550   0.56020165
+29                        uniform    5    0 -35.25 57200   0.33370629
+30 Thompson, success, decay 0.995    5    0 -32.50 52800   0.37746212
+31      Thompson, delta, no decay    5    0 -32.25 62850   0.87355609
+32                    UCB1, delta    5    0 -32.25 51850   0.35945998
+33          epsilon-greedy, delta    5    0 -32.00 52900   0.81937618
+34        adaptive pursuit, delta    5    0 -29.25 57550   0.55322328
+35      adaptive pursuit, success    5    0 -30.25 58150   0.54352537
+36                        uniform    6    0 -35.00 54550   0.33325390
+37 Thompson, success, decay 0.995    6    0 -32.25 57800   0.39394464
+38      Thompson, delta, no decay    6    0 -38.25 61250   0.83676735
+39                    UCB1, delta    6    0 -35.25 56000   0.35364286
+40          epsilon-greedy, delta    6    0 -42.25 58150   0.93289768
+41        adaptive pursuit, delta    6    0 -39.25 50650   0.64503455
+42      adaptive pursuit, success    6    0 -33.25 50550   0.58164194
+   share_swap share_pillar
+1  0.32969880   0.33361446
+2  0.32296584   0.29607143
+3  0.17793844   0.06449535
+4  0.33277198   0.30849478
+5  0.03540825   0.07450283
+6  0.34553797   0.12911392
+7  0.26129985   0.12057607
+8  0.33598816   0.33099926
+9  0.32199170   0.28434855
+10 0.19448378   0.02526549
+11 0.32865931   0.30673502
+12 0.92158781   0.03902165
+13 0.25518395   0.11777592
+14 0.26310475   0.13463451
+15 0.33076240   0.33579571
+16 0.32818255   0.30936749
+17 0.06412674   0.04893354
+18 0.33084977   0.31899848
+19 0.04768171   0.03508799
+20 0.26453912   0.15914795
+21 0.24360248   0.18433008
+22 0.33214052   0.33227124
+23 0.31362938   0.28763450
+24 0.18527704   0.03408971
+25 0.33440559   0.30881119
+26 0.03340803   0.03553688
+27 0.29114334   0.17653584
+28 0.30251146   0.13728689
+29 0.33347902   0.33281469
+30 0.32598485   0.29655303
+31 0.09000796   0.03643596
+32 0.33220829   0.30833173
+33 0.14676749   0.03385633
+34 0.31139878   0.13537793
+35 0.32689596   0.12957868
+36 0.33110907   0.33563703
+37 0.31465398   0.29140138
+38 0.13697959   0.02625306
+39 0.33332143   0.31303571
+40 0.03454858   0.03255374
+41 0.22898322   0.12598223
+42 0.29825915   0.12009891
+                         config    soft    steps share_change share_swap
+      adaptive pursuit, success -31.333 58941.67        0.580      0.283
+        adaptive pursuit, delta -32.000 59058.33        0.577      0.283
+                    UCB1, delta -32.333 60241.67        0.357      0.332
+ Thompson, success, decay 0.995 -32.542 59375.00        0.385      0.321
+                        uniform -32.958 62408.33        0.334      0.332
+      Thompson, delta, no decay -33.500 63883.33        0.819      0.141
+          epsilon-greedy, delta -35.292 59025.00        0.755      0.203
+ share_pillar   best  worst feasible
+        0.138 -27.00 -36.25        6
+        0.141 -26.25 -39.25        6
+        0.311 -28.00 -35.25        6
+        0.294 -30.75 -36.75        6
+        0.334 -28.00 -38.25        6
+        0.039 -29.00 -38.25        6
+        0.042 -30.75 -42.25        6
+Thompson, success, decay 0.995   mean diff vs uniform  +0.42, wins 3 of 6
+Thompson, delta, no decay        mean diff vs uniform  -0.54, wins 3 of 6
+UCB1, delta                      mean diff vs uniform  +0.62, wins 2 of 6
+epsilon-greedy, delta            mean diff vs uniform  -2.33, wins 2 of 6
+adaptive pursuit, delta          mean diff vs uniform  +0.96, wins 3 of 6
+adaptive pursuit, success        mean diff vs uniform  +1.62, wins 5 of 6
+
+ R version 4.3.3 (2024-02-29) | 30 s per run | 6 seeds
+END

@@ -16,11 +16,19 @@
 #'   uniform, which did best on the shipped example in the package's own
 #'   comparison (see the README); try [select_thompson()] or [select_ucb()]
 #'   on your problem.
-#' @param reward How the selector is rewarded when a move finds a better
-#'   plan. `"per_eval"` (the default) gives `1 / e`, where `e` is the
-#'   number of score evaluations the move used, so a move that costs 80
-#'   evaluations must improve 80 times as often to be picked as often as a
-#'   one-evaluation move. `"success"` gives 1 whatever the cost.
+#' @param reward How the selector is rewarded when a move finds a plan
+#'   better than the current one (moves that do not get 0):
+#'   * `"per_eval"` (the default) gives `1 / e`, where `e` is the number of
+#'     score evaluations the move used, so a move that costs 80 evaluations
+#'     must improve 80 times as often to be picked as often as a
+#'     one-evaluation move;
+#'   * `"success"` gives 1 whatever the cost;
+#'   * `"delta"` gives the size of the improvement divided by the largest
+#'     improvement seen so far in the run (so it lies in (0, 1]), divided
+#'     by `e` as for `"per_eval"`. Hard points count `hard_weight` soft
+#'     points.
+#' @param hard_weight For `reward = "delta"`, how many soft points one hard
+#'   point is worth.
 #' @param init How to build the starting plan: `"greedy"` (first fit, each
 #'   entity at its best place given those before it), `"random"`, or
 #'   `"given"` (use the planning-variable columns already in `entities`).
@@ -48,7 +56,8 @@ solve_plan <- function(problem,
                        moves = moves_default(),
                        acceptor = accept_late(),
                        selector = select_uniform(),
-                       reward = c("per_eval", "success"),
+                       reward = c("per_eval", "success", "delta"),
+                       hard_weight = 1e4,
                        init = c("greedy", "random", "given"),
                        max_steps = 10000L,
                        time_limit = Inf,
@@ -105,6 +114,7 @@ solve_plan <- function(problem,
   k <- length(moves)
   picked <- improved <- accepted <- integer(k)
   evals <- numeric(k)
+  max_gain <- 0
   sel_state <- selector_state(k)
   acc_state <- acceptor$init(cur_score, max_steps)
 
@@ -154,7 +164,19 @@ solve_plan <- function(problem,
     evals[arm] <- evals[arm] + used
     better <- score_better(cand_score, cur_score)
     if (better) improved[arm] <- improved[arm] + 1L
-    credit <- if (!better) 0 else if (reward == "per_eval") 1 / used else 1
+    credit <- 0
+    if (better) {
+      credit <- switch(reward,
+        success = 1,
+        per_eval = 1 / used,
+        delta = {
+          gain <- (cand_score[[1]] - cur_score[[1]]) * hard_weight +
+            (cand_score[[2]] - cur_score[[2]])
+          max_gain <- max(max_gain, gain)
+          if (max_gain > 0) gain / max_gain / used else 1 / used
+        }
+      )
+    }
     selector_update(selector, sel_state, arm, credit)
     if (acceptor$accept(acc_state, cand_score, cur_score, step)) {
       accepted[arm] <- accepted[arm] + 1L

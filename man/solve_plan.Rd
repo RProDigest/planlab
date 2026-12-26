@@ -9,7 +9,8 @@ solve_plan(
   moves = moves_default(),
   acceptor = accept_late(),
   selector = select_uniform(),
-  reward = c("per_eval", "success"),
+  reward = c("per_eval", "success", "delta"),
+  hard_weight = 10000,
   init = c("greedy", "random", "given"),
   max_steps = 10000L,
   time_limit = Inf,
@@ -31,11 +32,22 @@ uniform, which did best on the shipped example in the package's own
 comparison (see the README); try \code{\link[=select_thompson]{select_thompson()}} or \code{\link[=select_ucb]{select_ucb()}}
 on your problem.}
 
-\item{reward}{How the selector is rewarded when a move finds a better
-plan. \code{"per_eval"} (the default) gives \code{1 / e}, where \code{e} is the
-number of score evaluations the move used, so a move that costs 80
-evaluations must improve 80 times as often to be picked as often as a
-one-evaluation move. \code{"success"} gives 1 whatever the cost.}
+\item{reward}{How the selector is rewarded when a move finds a plan
+better than the current one (moves that do not get 0):
+\itemize{
+\item \code{"per_eval"} (the default) gives \code{1 / e}, where \code{e} is the number of
+score evaluations the move used, so a move that costs 80 evaluations
+must improve 80 times as often to be picked as often as a
+one-evaluation move;
+\item \code{"success"} gives 1 whatever the cost;
+\item \code{"delta"} gives the size of the improvement divided by the largest
+improvement seen so far in the run (so it lies in (0, 1]), divided
+by \code{e} as for \code{"per_eval"}. Hard points count \code{hard_weight} soft
+points.
+}}
+
+\item{hard_weight}{For \code{reward = "delta"}, how many soft points one hard
+point is worth.}
 
 \item{init}{How to build the starting plan: \code{"greedy"} (first fit, each
 entity at its best place given those before it), \code{"random"}, or

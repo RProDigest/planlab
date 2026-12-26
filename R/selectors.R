@@ -15,6 +15,12 @@
 #'   shrinks the more a move is tried.
 #' * `select_thompson()`: Thompson sampling with a Beta prior on each
 #'   move's success rate.
+#' * `select_pursuit()`: adaptive pursuit (Thierens, 2005). Keeps a running
+#'   estimate of each move's reward and moves the choice probabilities
+#'   towards the best move, but never lets any move fall below `p_min`, so
+#'   rare but useful moves keep being tried.
+#'
+#' What counts as the reward is set by `reward` in [solve_plan()].
 #'
 #' `decay` below 1 makes a selector forget old results (each past count is
 #' multiplied by `decay` at every step), so it can follow the change in
@@ -28,10 +34,18 @@
 #' @param c Exploration constant for UCB1.
 #' @param alpha,beta Beta prior for Thompson sampling.
 #' @param decay Forgetting factor in (0, 1].
+#' @param p_min Smallest probability any move keeps, for adaptive pursuit.
+#'   Must be below `1 / number of moves`.
+#' @param learn Learning rate of the reward estimates, for adaptive pursuit.
+#' @param rate Learning rate of the probabilities, for adaptive pursuit.
 #' @return An object of class `plan_selector`.
 #' @references Auer, P., Cesa-Bianchi, N. and Fischer, P. (2002).
 #'   Finite-time analysis of the multiarmed bandit problem. *Machine
 #'   Learning*, 47, 235-256. \doi{10.1023/A:1013689704352}
+#'
+#'   Thierens, D. (2005). An adaptive pursuit strategy for allocating
+#'   operator probabilities. In *Proceedings of GECCO 2005*, 1539-1546.
+#'   \doi{10.1145/1068009.1068251}
 #'
 #'   Fialho, A. (2010). *Adaptive operator selection for optimization*.
 #'   PhD thesis, Universite Paris Sud.
@@ -40,11 +54,11 @@
 #' @name selectors
 NULL
 
-new_selector <- function(name, choose, decay) {
+new_selector <- function(name, choose, decay, update = NULL) {
   if (!is.numeric(decay) || length(decay) != 1L || decay <= 0 || decay > 1) {
     stop("`decay` must be in (0, 1].", call. = FALSE)
   }
-  structure(list(name = name, choose = choose, decay = decay),
+  structure(list(name = name, choose = choose, decay = decay, update = update),
             class = "plan_selector")
 }
 
@@ -72,6 +86,7 @@ selector_update <- function(sel, st, arm, reward) {
   st$n[arm] <- st$n[arm] + 1
   st$s[arm] <- st$s[arm] + reward
   st$t <- st$t + 1
+  if (!is.null(sel$update)) sel$update(st, arm, reward)
   invisible(st)
 }
 
@@ -113,4 +128,36 @@ select_thompson <- function(alpha = 1, beta = 1, decay = 0.995) {
     draw <- stats::rbeta(length(st$n), alpha + st$s, beta + st$n - st$s)
     which.max(draw)
   }, decay)
+}
+
+#' @rdname selectors
+#' @export
+select_pursuit <- function(p_min = 0.1, learn = 0.1, rate = 0.1) {
+  init <- function(st) {
+    k <- length(st$n)
+    if (p_min * k >= 1) {
+      stop("`p_min` must be below 1 / number of moves (", round(1 / k, 3), ").",
+           call. = FALSE)
+    }
+    st$q <- rep(0, k)
+    st$p <- rep(1 / k, k)
+  }
+  new_selector(
+    paste0("adaptive pursuit (p_min ", p_min, ")"),
+    choose = function(st) {
+      if (is.null(st$p)) init(st)
+      sample.int(length(st$p), 1L, prob = st$p)
+    },
+    decay = 1,
+    update = function(st, arm, reward) {
+      if (is.null(st$p)) init(st)
+      k <- length(st$p)
+      st$q[arm] <- st$q[arm] + learn * (reward - st$q[arm])
+      best <- which.max(st$q)
+      p_max <- 1 - (k - 1) * p_min
+      target <- rep(p_min, k)
+      target[best] <- p_max
+      st$p <- st$p + rate * (target - st$p)
+    }
+  )
 }

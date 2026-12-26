@@ -157,11 +157,11 @@ through worse plans without a temperature to tune. `accept_hill()` and
 **Selectors** decide which move to try next. Each move is an arm of a
 multi-armed bandit and is rewarded when it finds a better plan, so the
 selector shifts towards the moves that are paying off. This is called
-adaptive operator selection. `select_thompson()`, `select_ucb()` and
-`select_eps_greedy()` are bandits; `select_uniform()`, the default, picks
-at random. In the package's own comparison on this example (see the
-README), uniform choice over the three cheap moves did best, so test a
-bandit on your own problem before relying on it.
+adaptive operator selection. `select_thompson()`, `select_ucb()`,
+`select_eps_greedy()` and `select_pursuit()` are bandits;
+`select_uniform()`, the default, picks at random. In the package's own
+comparison on this example (see the README), no bandit did better than
+random choice, so test one on your own problem before relying on it.
 
 ```{r}
 res_ucb <- solve_plan(
@@ -177,7 +177,14 @@ res_ucb$moves
 Ruin and recreate costs many score evaluations per step. With
 `reward = "per_eval"` (the default) a move's reward is divided by the
 evaluations it used, so an expensive move must improve the plan far more
-often to be picked as often as a cheap one.
+often to be picked as often as a cheap one. `reward = "delta"` also
+weighs each success by how much it improved the plan.
+
+```{r}
+res_ap <- solve_plan(prob, selector = select_pursuit(p_min = 0.1),
+                     reward = "delta", max_steps = 4000, seed = 2026)
+res_ap$moves
+```
 
 ## Re-planning with pinned visits
 

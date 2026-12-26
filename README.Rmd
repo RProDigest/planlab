@@ -6,7 +6,7 @@ output: github_document
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.path = "man/figures/README-")
 ```
 
-# planlab
+# planlab <img src="man/figures/logo.png" align="right" height="139" alt="planlab hex sticker" />
 
 Constraint-based planning in R: rosters, schedules and field-visit plans
 solved by local search, with an optional bandit that learns which move to
@@ -81,8 +81,9 @@ plot(res)
    late acceptance hill climbing by default, or hill climbing or simulated
    annealing.
 3. **Adaptive operator selection**: the selector can be a multi-armed
-   bandit (Thompson sampling, UCB1 or epsilon-greedy) instead of the
-   default uniform choice. Moves that keep finding better plans get picked
+   bandit (Thompson sampling, UCB1, epsilon-greedy or adaptive pursuit)
+   instead of the default uniform choice, rewarded per success, per score
+   evaluation or by the size of the improvement. Moves that keep finding better plans get picked
    more, and a forgetting factor lets it follow the shift from big moves
    early to small moves late. These are the same bandit rules as in the banditlab package.
 
@@ -90,15 +91,19 @@ Pin entities that must not move (visits already done) with
 `plan_problem(pinned = ...)` and re-plan from the current plan with
 `solve_plan(init = "given")`. See `vignette("planlab")`.
 
-## A first comparison of selectors
+## Does the bandit help?
 
-`bench/selectors.R` in the source repository runs each set-up on the
-drive-test roster for the same wall-clock time with several seeds. The
-numbers below are from one run of it and will vary with the machine.
+The scripts in `bench/` run each set-up on the drive-test roster for the
+same wall-clock time with several seeds. The numbers below are from one
+run of each and will vary with the machine.
+
+**First round: moves and selectors.**
 
 ```{r, echo = FALSE, results = "asis"}
-bench <- "bench/selectors-results.md"
-if (file.exists(bench)) cat(readLines(bench), sep = "\n")
+for (f in c("bench/selectors-results.md", "bench/rewards-results.md")) {
+  if (file.exists(f)) cat(readLines(f), sep = "\n")
+  cat("\n\n")
+}
 ```
 
 ## Status

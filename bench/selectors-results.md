@@ -18,5 +18,5 @@ recreate. On this small example two things stand out. Ruin and recreate
 costs about 60 score evaluations a step and loses badly under a time
 budget, so it is not in `moves_default()`. And none of the bandits beat
 uniform selection over the three cheap moves, so `solve_plan()` uses
-`select_uniform()` by default. Four seeds is a small sample, and better
-credit assignment for the bandits is the next thing to try.
+`select_uniform()` by default. Four seeds is a small sample, which the
+second round below addresses.

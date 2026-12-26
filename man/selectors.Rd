@@ -6,6 +6,7 @@
 \alias{select_eps_greedy}
 \alias{select_ucb}
 \alias{select_thompson}
+\alias{select_pursuit}
 \title{Selectors: which move to try next}
 \usage{
 select_uniform()
@@ -15,6 +16,8 @@ select_eps_greedy(epsilon = 0.1, decay = 1)
 select_ucb(c = sqrt(2), decay = 1)
 
 select_thompson(alpha = 1, beta = 1, decay = 0.995)
+
+select_pursuit(p_min = 0.1, learn = 0.1, rate = 0.1)
 }
 \arguments{
 \item{epsilon}{Probability of a random move.}
@@ -24,6 +27,13 @@ select_thompson(alpha = 1, beta = 1, decay = 0.995)
 \item{c}{Exploration constant for UCB1.}
 
 \item{alpha, beta}{Beta prior for Thompson sampling.}
+
+\item{p_min}{Smallest probability any move keeps, for adaptive pursuit.
+Must be below \verb{1 / number of moves}.}
+
+\item{learn}{Learning rate of the reward estimates, for adaptive pursuit.}
+
+\item{rate}{Learning rate of the probabilities, for adaptive pursuit.}
 }
 \value{
 An object of class \code{plan_selector}.
@@ -46,7 +56,13 @@ except a random one with probability \code{epsilon}.
 shrinks the more a move is tried.
 \item \code{select_thompson()}: Thompson sampling with a Beta prior on each
 move's success rate.
+\item \code{select_pursuit()}: adaptive pursuit (Thierens, 2005). Keeps a running
+estimate of each move's reward and moves the choice probabilities
+towards the best move, but never lets any move fall below \code{p_min}, so
+rare but useful moves keep being tried.
 }
+
+What counts as the reward is set by \code{reward} in \code{\link[=solve_plan]{solve_plan()}}.
 
 \code{decay} below 1 makes a selector forget old results (each past count is
 multiplied by \code{decay} at every step), so it can follow the change in
@@ -63,6 +79,10 @@ select_thompson(decay = 0.995)
 Auer, P., Cesa-Bianchi, N. and Fischer, P. (2002).
 Finite-time analysis of the multiarmed bandit problem. \emph{Machine
 Learning}, 47, 235-256. \doi{10.1023/A:1013689704352}
+
+Thierens, D. (2005). An adaptive pursuit strategy for allocating
+operator probabilities. In \emph{Proceedings of GECCO 2005}, 1539-1546.
+\doi{10.1145/1068009.1068251}
 
 Fialho, A. (2010). \emph{Adaptive operator selection for optimization}.
 PhD thesis, Universite Paris Sud.

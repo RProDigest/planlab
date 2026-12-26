@@ -1,0 +1,23 @@
+ seed soft.uniform soft.pursuit
+    7       -27.00       -25.25
+    8       -30.25       -35.00
+    9       -33.00       -32.25
+   10       -28.25       -38.50
+   11       -40.00       -35.00
+   12       -36.25       -42.00
+   13       -34.00       -32.25
+   14       -38.25       -33.00
+   15       -38.25       -39.00
+   16       -36.00       -35.00
+   17       -30.25       -30.50
+   18       -28.25       -31.00
+mean uniform -33.31, mean pursuit -34.06, mean diff -0.75, pursuit better on 6 of 12
+
+	Wilcoxon signed rank test with continuity correction
+
+data:  w$soft.pursuit and w$soft.uniform
+V = 36.5, p-value = 0.8752
+alternative hypothesis: true location shift is not equal to 0
+
+all feasible: TRUE 
+END

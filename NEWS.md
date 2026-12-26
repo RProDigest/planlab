@@ -5,3 +5,6 @@
   ruin-and-recreate moves, hill climbing, late acceptance and simulated
   annealing, uniform and bandit move selection, `explain_score()`, pinning,
   and the drive-test roster example.
+* Adaptive pursuit selector (`select_pursuit()`) and a size-of-improvement
+  reward (`reward = "delta"`), with equal-time benchmarks in `bench/`.
+* Hex sticker (`man/figures/logo.png`, drawn by `data-raw/sticker.R`).
